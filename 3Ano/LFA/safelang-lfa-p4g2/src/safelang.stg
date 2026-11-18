@@ -1,0 +1,341 @@
+module(stats) ::= <<
+from fractions import Fraction
+import sys
+
+
+class SafeLangFail(Exception):
+    pass
+
+class _SLRetry(Exception):
+    pass
+
+
+
+
+class _SLVal:
+    """A numeric value with an optional unit symbol for display."""
+    def __init__(self, value, unit=None):
+        self.value = value
+        self.unit = unit
+
+    def __add__(self, other):
+        v = _sl_unwrap(self) + _sl_unwrap(other)
+        return _SLVal(v, self.unit)
+    def __radd__(self, other):
+        v = _sl_unwrap(other) + _sl_unwrap(self)
+        return _SLVal(v, self.unit)
+    def __sub__(self, other):
+        v = _sl_unwrap(self) - _sl_unwrap(other)
+        return _SLVal(v, self.unit)
+    def __rsub__(self, other):
+        v = _sl_unwrap(other) - _sl_unwrap(self)
+        return _SLVal(v, self.unit)
+    def __mul__(self, other):
+        v = _sl_unwrap(self) * _sl_unwrap(other)
+        ou = _sl_unit(other)
+        unit = self.unit if ou is None else (self.unit + "*" + ou if self.unit else ou)
+        return _SLVal(v, unit)
+    def __rmul__(self, other):
+        v = _sl_unwrap(other) * _sl_unwrap(self)
+        return _SLVal(v, self.unit)
+    def __truediv__(self, other):
+        v = _sl_unwrap(self) / _sl_unwrap(other)
+        ou = _sl_unit(other)
+        if ou is None:
+            unit = self.unit
+        elif self.unit is None:
+            unit = "1/" + ou
+        else:
+            unit = self.unit + "/" + ou
+        return _SLVal(v, unit)
+    def __rtruediv__(self, other):
+        v = _sl_unwrap(other) / _sl_unwrap(self)
+        return _SLVal(v, None)
+    def __pow__(self, other):
+        return _SLVal(_sl_unwrap(self) ** _sl_unwrap(other), self.unit)
+    def __neg__(self):
+        return _SLVal(-_sl_unwrap(self), self.unit)
+    def __pos__(self):
+        return _SLVal(+_sl_unwrap(self), self.unit)
+    def __eq__(self, other):
+        return _sl_unwrap(self) == _sl_unwrap(other)
+    def __lt__(self, other):
+        return _sl_unwrap(self) \< _sl_unwrap(other)
+    def __le__(self, other):
+        return _sl_unwrap(self) \<= _sl_unwrap(other)
+    def __gt__(self, other):
+        return _sl_unwrap(self) > _sl_unwrap(other)
+    def __ge__(self, other):
+        return _sl_unwrap(self) >= _sl_unwrap(other)
+    def __bool__(self):
+        return bool(_sl_unwrap(self))
+    def __repr__(self):
+        return _sl_string(self)
+
+def _sl_unwrap(v):
+    return v.value if isinstance(v, _SLVal) else v
+
+def _sl_unit(v):
+    return v.unit if isinstance(v, _SLVal) else None
+
+def _sl_string(v):
+    if isinstance(v, _SLVal):
+        s = _sl_string(v.value)
+        return s + v.unit if v.unit else s
+    if isinstance(v, Fraction):
+        if v.denominator == 1:
+            return str(v.numerator)
+        f = float(v)
+        formatted = f"{f:g}"
+        if Fraction(formatted) == v:
+            return formatted.upper() if 'e' in formatted else formatted
+        return f"{v.numerator}/{v.denominator}"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return str(v)
+
+def _sl_format(v, width, justify="right"):
+    s = _sl_string(v)
+    if justify == "left":
+        return s.ljust(width)
+    elif justify == "center":
+        return s.center(width)
+    else:
+        return s.rjust(width)
+
+def _sl_read(prompt):
+    return input(prompt)
+
+def _sl_abort(msg):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def _sl_to_real(v):
+
+    try:
+        return Fraction(str(_sl_unwrap(v)))
+
+    except Exception:
+        raise SafeLangFail()
+
+def _sl_to_int(v):
+
+    try:
+        return int(_sl_unwrap(v))
+
+    except Exception:
+        raise SafeLangFail()
+
+def _sl_to_bool(v):
+
+    try:
+        return bool(v)
+
+    except Exception:
+        raise SafeLangFail()
+
+def _sl_list_get(lst, idx):
+
+    try:
+        return lst[idx - 1]
+
+    except Exception:
+        raise SafeLangFail()
+
+def _sl_append(lst, value):
+
+    try:
+        lst.append(value)
+
+    except Exception:
+        raise SafeLangFail()
+
+def _sl_add(a, b):
+
+    try:
+        return a + b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_sub(a, b):
+
+    try:
+        return a - b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_mul(a, b):
+
+    try:
+        return a * b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_div(a, b):
+
+    try:
+        return a / b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_idiv(a, b):
+
+    try:
+        return a // b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_mod(a, b):
+
+    try:
+        return a % b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+def _sl_pow(a, b):
+
+    try:
+        return a ** b
+
+    except Exception:
+        raise SafeLangFail()
+
+
+if __name__ == "__main__":
+    <stats; separator="\n">
+>>
+
+// declarations
+declOnly(var) ::= "<var> = None"
+declAssign(var, expr) ::= "<var> = <expr>"
+
+// assignment
+assign(var, expr) ::= "<var> = <expr>"
+
+assignTry(var, expr, line) ::= <<
+try:
+    <var> = <expr>
+except Exception as _e:
+    raise Exception('fail')
+>>
+
+
+// I/O
+writeln(args) ::= "print(<if(args)><args; separator=\"+\"><endif>)"
+write(args) ::= "print(<if(args)><args; separator=\"+\"><endif>, end=\"\")"
+
+// control structures
+ifStmt(cond, then, else_) ::= <<
+if <cond>:
+    <then; separator="\n">
+<if(else_)>else:
+    <else_; separator="\n">
+<endif>
+>>
+
+forStmt(var, from, to, body) ::= <<
+for <var> in range(<from>, <to> + 1):
+    <body; separator="\n">
+>>
+
+whileStmt(cond, body) ::= <<
+while <cond>:
+    <body; separator="\n">
+>>
+
+untilStmt(cond, body) ::= <<
+while True:
+    <body; separator="\n">
+    if <cond>: break
+>>
+
+tryStmt(body, rescue) ::= <<
+while True:
+    try:
+        <body; separator="\n">
+        break
+
+    except _SLRetry:
+        continue
+
+    except SafeLangFail:
+
+        try:
+            <if(rescue)>
+            <rescue; separator="\n">
+            <else>
+            raise
+            <endif>
+
+            break
+
+        except _SLRetry:
+            continue
+>>
+
+
+
+// other statements
+assertStmt(expr) ::= <<
+if not (<expr>):
+    _sl_abort("assertion failed")
+>>
+
+failStmt() ::= "raise SafeLangFail()"
+retryStmt() ::= "raise _SLRetry()"
+appendStmt(expr, var) ::= "_sl_append(<var>, <expr>)"
+
+// expressions
+binOp(e1, op, e2) ::= "(<e1> <op> <e2>)"
+unaryOp(op, e) ::= "(<op><e>)"
+parenExpr(e) ::= "(<e>)"
+idiv(e1, e2) ::= "_sl_idiv(<e1>, <e2>)"
+imod(e1, e2) ::= "_sl_mod(<e1>, <e2>)"
+powOp(e1, e2) ::= "_sl_pow(<e1>, <e2>)"
+relOp(e1, op, e2) ::= "(<e1> <op> <e2>)"
+
+convInt(e) ::= "_sl_to_int(<e>)"
+convReal(e) ::= "_sl_to_real(<e>)"
+convString(e) ::= "_sl_string(<e>)"
+convBool(e) ::= "_sl_to_bool(<e>)"
+typeConv(type, e) ::= "<e>"
+
+readExpr(prompt) ::= "_sl_read(<prompt>)"
+formatExpr(e, width, justify) ::= "_sl_format(<e>, <width><if(justify)>, <justify><endif>)"
+
+newList() ::= "[]"
+listAccess(id, i) ::= "_sl_list_get(<id>, <i>)"
+lengthExpr(e) ::= "len(<e>)"
+
+intLit(v) ::= "<v>"
+realLit(v) ::= "Fraction('<v>')"
+strLit(v) ::= "<v>"
+boolLit(v) ::= "<if(v)>True<else>False<endif>"
+idExpr(v) ::= "<v>"
+unitConst(name, suffix) ::= "<name> = _SLVal(1, '<if(suffix)><suffix><else><name><endif>')"
+twoStats(s1, s2) ::= <<
+
+<s1>
+<s2>
+>>
+
+unitDef(name, suffix, expr) ::= <<
+
+<name> = _SLVal(_sl_unwrap(<expr>), '<if(suffix)><suffix><else><name><endif>')
+<if(suffix)><suffix> = <name><endif>
+>>
+
+stmtBlock(stats) ::= "<stats; separator=\"\n\">"
